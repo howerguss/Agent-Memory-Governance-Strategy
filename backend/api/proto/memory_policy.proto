@@ -1,0 +1,35 @@
+syntax = "proto3";
+package coze.api.bot_common;
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/struct.proto";
+
+// MemoryPolicy represents optional, forward-compatible memory strategy configuration.
+message MemoryPolicy {
+  // Type identifies strategy: "short"|"summarize"|"hybrid"|"importance"
+  string type = 1;
+
+  // maximum tokens allowed for the assembled context
+  google.protobuf.Int32Value max_context_tokens = 2;
+
+  // compression threshold ratio (0.0 - 1.0)
+  google.protobuf.FloatValue compression_threshold = 3;
+
+  // keep most recent N rounds raw
+  google.protobuf.Int32Value preserve_recent_rounds = 4;
+
+  // keep recent tokens budget as alternative to rounds
+  google.protobuf.Int32Value preserve_recent_tokens = 5;
+
+  // path or id of summary template/prompt
+  google.protobuf.StringValue summary_template_path = 6;
+
+  // maximum compression iterations
+  google.protobuf.Int32Value max_compression_iterations = 7;
+
+  // importance threshold (0..1)
+  google.protobuf.FloatValue importance_threshold = 8;
+
+  // short: kept as Struct to preserve backward-compatible ShortMemoryPolicy payload
+  google.protobuf.Struct short = 9;
+}

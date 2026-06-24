@@ -1,0 +1,20 @@
+syntax = "proto3";
+package coze.api.bot_common;
+
+import "google/protobuf/wrappers.proto";
+import "memory_policy.proto";
+
+message BotInfo {
+  int64 bot_id = 1;
+  string name = 2;
+  string description = 3;
+  string icon_uri = 4;
+  MemoryPolicy memory_policy = 5;
+}
+
+message BotInfoForUpdate {
+  google.protobuf.StringValue name = 1;
+  google.protobuf.StringValue description = 2;
+  google.protobuf.StringValue icon_uri = 3;
+  MemoryPolicy memory_policy = 4;
+}

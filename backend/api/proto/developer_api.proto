@@ -1,0 +1,37 @@
+syntax = "proto3";
+package coze.api.developer_api;
+
+import "google/protobuf/wrappers.proto";
+import "../bot_common/agent_info.proto";
+
+message DraftBotCreateRequest {
+  int64 space_id = 1;
+  string name = 2;
+  string description = 3;
+  string icon_uri = 4;
+  coze.api.bot_common.MemoryPolicy memory_policy = 5;
+}
+
+message DraftBotCreateResponse {
+  DraftBotCreateData data = 1;
+}
+
+message DraftBotCreateData {
+  int64 bot_id = 1;
+}
+
+message DraftBotUpdateRequest {
+  int64 bot_id = 1;
+  google.protobuf.StringValue name = 2;
+  google.protobuf.StringValue description = 3;
+  google.protobuf.StringValue icon_uri = 4;
+  coze.api.bot_common.MemoryPolicy memory_policy = 5;
+}
+
+message DraftBotUpdateResponse {
+  DraftBotUpdateData data = 1;
+}
+
+message DraftBotUpdateData {
+  bool has_change = 1;
+}
