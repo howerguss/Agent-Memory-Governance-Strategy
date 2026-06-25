@@ -21,8 +21,8 @@ type ImportanceDecision struct {
 	Index  int     `json:"index,omitempty"`
 	Role   string  `json:"role,omitempty"`
 	Text   string  `json:"text,omitempty"`
-	Score  float32 `json:"score,omitempty"`
-	Keep   bool    `json:"keep,omitempty"`
+	Score  float32 `json:"score"`
+	Keep   bool    `json:"keep"`
 	Reason string  `json:"reason,omitempty"`
 }
 

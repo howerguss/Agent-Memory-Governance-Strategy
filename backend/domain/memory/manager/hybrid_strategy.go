@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/cloudwego/eino/schema"
@@ -107,36 +108,21 @@ func (h *hybridStrategy) Execute(ctx context.Context, history []*schema.Message,
 	}
 
 	// respect MaxCompressionIterations
-	if policy.MaxCompressionIterations != nil {
-		// find existing summary iterations in history
-		maxIter := 0
-		for _, m := range history {
-			if m == nil {
-				continue
-			}
-			if string(m.Role) == "system" && strings.HasPrefix(m.Content, summaryMarker) {
-				// try parse iter=N
-				parts := strings.Split(m.Content, "iter=")
-				if len(parts) >= 2 {
-					rest := parts[1]
-					// parse int prefix
-					num := 0
-					for i := 0; i < len(rest); i++ {
-						if rest[i] < '0' || rest[i] > '9' {
-							break
-						}
-						num = num*10 + int(rest[i]-'0')
-					}
-					if num > maxIter {
-						maxIter = num
-					}
-				}
+	maxIter := 0
+	for _, m := range history {
+		if m == nil {
+			continue
+		}
+		if string(m.Role) == "system" && strings.HasPrefix(m.Content, summaryMarker) {
+			if iter := parseSummaryIteration(m.Content); iter > maxIter {
+				maxIter = iter
 			}
 		}
-		if maxIter >= *policy.MaxCompressionIterations {
-			// reached limit
-			return &StrategyResult{Selected: history}, nil
-		}
+	}
+
+	if policy.MaxCompressionIterations != nil && maxIter >= *policy.MaxCompressionIterations {
+		// reached compression limit
+		return &StrategyResult{Selected: history}, nil
 	}
 
 	// perform summarization using SummarizerImpl if available
@@ -158,35 +144,12 @@ func (h *hybridStrategy) Execute(ctx context.Context, history []*schema.Message,
 		return nil, err
 	}
 
-	// determine new iteration number
-	newIter := 1
-	for _, m := range history {
-		if m == nil {
-			continue
-		}
-		if string(m.Role) == "system" && strings.HasPrefix(m.Content, summaryMarker) {
-			// try parse iter
-			parts := strings.Split(m.Content, "iter=")
-			if len(parts) >= 2 {
-				rest := parts[1]
-				num := 0
-				for i := 0; i < len(rest); i++ {
-					if rest[i] < '0' || rest[i] > '9' {
-						break
-					}
-					num = num*10 + int(rest[i]-'0')
-				}
-				if num+1 > newIter {
-					newIter = num + 1
-				}
-			}
-		}
-	}
-
-	// build summary message with iter metadata
+	// BUG FIX: use strconv.Itoa instead of string(rune('0'+newIter))
+	// The old code broke for newIter >= 10 (e.g. rune('0'+10) == ':')
+	newIter := maxIter + 1
 	summaryMsg := &schema.Message{
 		Role:    schema.RoleType("system"),
-		Content: summaryMarker + " iter=" + string(rune('0'+newIter)) + "\n" + summary,
+		Content: summaryMarker + " iter=" + strconv.Itoa(newIter) + "\n" + summary,
 	}
 
 	selected := make([]*schema.Message, 0, 1+len(preserved))
@@ -198,7 +161,7 @@ func (h *hybridStrategy) Execute(ctx context.Context, history []*schema.Message,
 		Summary: &Summary{
 			Content: summary,
 			Meta:    map[string]any{"triggered_by": "hybrid", "usage": usage},
-			Iters:   1,
+			Iters:   newIter,
 		},
 	}
 	return res, nil
